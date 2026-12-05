@@ -4,8 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="SkyPulse" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="SkyPulse" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link id="pwaFavicon" rel="icon" type="image/png" />
+  <link id="pwaAppleIcon" rel="apple-touch-icon" />
+  <link id="pwaManifest" rel="manifest" />
   <title>SkyPulse Weather — Ad-Free Local Forecast & Radar</title>
 
   <!-- Google Font: Inter -->
@@ -2599,6 +2605,117 @@
     document.getElementById('sparkToggleBtn').addEventListener('click', toggleSpark);
     document.getElementById('sparkShowNearestBtn').addEventListener('click', jumpToNearestStrike);
     document.getElementById('sparkActiveStrikesBtn').addEventListener('click', jumpToActiveStrikes);
+
+    // =========================================================================
+    // PWA FULL-SCREEN MANIFEST & CUSTOM APP ICON GENERATOR (SINGLE-FILE)
+    // =========================================================================
+    function generateSkyPulseIcon(size) {
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      const s = size / 512;
+
+      // Deep sky gradient background
+      const bg = ctx.createLinearGradient(0, 0, size, size);
+      bg.addColorStop(0, '#0f172a');
+      bg.addColorStop(0.55, '#0c4a6e');
+      bg.addColorStop(1, '#0284c7');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, size, size);
+
+      // Subtle radar range rings
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+      ctx.lineWidth = 4 * s;
+      [110, 175, 235].forEach((r) => {
+        ctx.beginPath();
+        ctx.arc(256 * s, 256 * s, r * s, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Glowing sun orb (top-right)
+      const sunGlow = ctx.createRadialGradient(330 * s, 175 * s, 12 * s, 330 * s, 175 * s, 96 * s);
+      sunGlow.addColorStop(0, '#fde047');
+      sunGlow.addColorStop(0.55, '#f59e0b');
+      sunGlow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath();
+      ctx.arc(330 * s, 175 * s, 96 * s, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(330 * s, 175 * s, 56 * s, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crisp cloud silhouette
+      ctx.fillStyle = '#f8fafc';
+      ctx.shadowColor = 'rgba(2, 6, 23, 0.38)';
+      ctx.shadowBlur = 20 * s;
+      ctx.shadowOffsetY = 8 * s;
+      ctx.beginPath();
+      ctx.arc(198 * s, 258 * s, 68 * s, Math.PI * 0.5, Math.PI * 1.5);
+      ctx.arc(262 * s, 212 * s, 76 * s, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.arc(332 * s, 260 * s, 62 * s, Math.PI * 1.5, Math.PI * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+
+      // Spark lightning bolt accent below cloud
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(270 * s, 304 * s);
+      ctx.lineTo(222 * s, 378 * s);
+      ctx.lineTo(258 * s, 378 * s);
+      ctx.lineTo(240 * s, 444 * s);
+      ctx.lineTo(304 * s, 356 * s);
+      ctx.lineTo(268 * s, 356 * s);
+      ctx.closePath();
+      ctx.fill();
+
+      return c.toDataURL('image/png');
+    }
+
+    function initPwaManifestAndIcons() {
+      try {
+        const icon192 = generateSkyPulseIcon(192);
+        const icon512 = generateSkyPulseIcon(512);
+
+        const favicon = document.getElementById('pwaFavicon');
+        const appleIcon = document.getElementById('pwaAppleIcon');
+        const manifestLink = document.getElementById('pwaManifest');
+
+        if (favicon) favicon.href = icon192;
+        if (appleIcon) appleIcon.href = icon512;
+
+        const baseUrl = window.location.href.split('#')[0];
+        const scopeUrl = baseUrl.replace(/[^/]*$/, '');
+        const manifest = {
+          name: 'SkyPulse Weather',
+          short_name: 'SkyPulse',
+          description: 'Ad-free local forecast, 10-day meteogram, NEXRAD/HRRR radar, and live Spark lightning.',
+          start_url: baseUrl,
+          scope: scopeUrl,
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#020617',
+          theme_color: '#0f172a',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+          ],
+        };
+
+        if (manifestLink) {
+          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          manifestLink.href = URL.createObjectURL(blob);
+        }
+      } catch (e) {
+        console.warn('PWA manifest init skipped:', e);
+      }
+    }
+
+    initPwaManifestAndIcons();
 
     // Boot
     window.onload = () => {
